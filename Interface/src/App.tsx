@@ -1,122 +1,309 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useCallback, useEffect, useState } from 'react'
+import { Database, Flame, GitBranch, Plus, RefreshCw, Share2, ShieldAlert } from 'lucide-react'
+import { api } from '@/api'
+import { ParseSqlDialog } from '@/components/ParseSqlDialog'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import type { AssetDetailResponse, GraphResponse, GuardrailLog, GuardrailReport } from '@/types'
+import { GuardrailSandboxView } from '@/views/GuardrailSandboxView'
+import { LineageGraphView } from '@/views/LineageGraphView'
 
-function App() {
-  const [count, setCount] = useState(0)
+type TabId = 'lineage' | 'sandbox'
+
+export default function App() {
+  const [tab, setTab] = useState<TabId>('lineage')
+  const [role, setRole] = useState<string>('admin')
+  const [graph, setGraph] = useState<GraphResponse | null>(null)
+  const [logs, setLogs] = useState<GuardrailLog[]>([])
+
+  const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null)
+  const [selectedDetail, setSelectedDetail] = useState<AssetDetailResponse | null>(null)
+  const [detailLoading, setDetailLoading] = useState(false)
+
+  const [guardrailReport, setGuardrailReport] = useState<GuardrailReport | null>(null)
+  const [simulating, setSimulating] = useState(false)
+  const [parseOpen, setParseOpen] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const showToast = useCallback((msg: string) => {
+    setToast(msg)
+    setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 4000)
+  }, [])
+
+  const loadData = useCallback(async () => {
+    try {
+      setError(null)
+      const [g, l] = await Promise.all([api.getGraph(role), api.getGuardrailLogs()])
+      setGraph(g)
+      setLogs(l.logs)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Cannot reach FastAPI backend on port 8000')
+    }
+  }, [role])
+
+  useEffect(() => {
+    loadData()
+  }, [loadData])
+
+  useEffect(() => {
+    if (!selectedAssetId) {
+      setSelectedDetail(null)
+      return
+    }
+    setDetailLoading(true)
+    api
+      .getAssetDetail(selectedAssetId, role)
+      .then(setSelectedDetail)
+      .catch(() => setSelectedDetail(null))
+      .finally(() => setDetailLoading(false))
+  }, [selectedAssetId, role])
+
+  const handleSimulateNode = useCallback(
+    async (assetId: string) => {
+      setSimulating(true)
+      try {
+        const rep = await api.simulateGuardrail({ target_node: assetId, actor_role: role })
+        setGuardrailReport(rep)
+        setSelectedAssetId(assetId)
+        setTab('lineage')
+        const updatedLogs = await api.getGuardrailLogs()
+        setLogs(updatedLogs.logs)
+        showToast(`${assetId} → ${rep.decision} (Risk ${rep.risk_score}/100)`)
+      } catch (e) {
+        showToast(e instanceof Error ? e.message : 'Simulation failed')
+      } finally {
+        setSimulating(false)
+      }
+    },
+    [role, showToast],
+  )
+
+  const handleReset = async () => {
+    await api.resetDemo()
+    setSelectedAssetId(null)
+    setGuardrailReport(null)
+    await loadData()
+    showToast('Reset database back to clean seed state.')
+  }
+
+  const assets = graph?.nodes.map((n) => n.data) ?? []
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="flex h-screen w-screen overflow-hidden bg-background text-foreground">
+      {/* Compact Sidebar */}
+      <aside className="w-[236px] shrink-0 border-r border-sidebar-border bg-sidebar flex flex-col justify-between p-3">
+        <div className="space-y-5">
+          <div className="px-2 pt-1 flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-sky-500 to-blue-600 text-xs font-bold text-white">
+              DL
+            </div>
+            <div>
+              <div className="text-sm font-bold leading-none">DataLine</div>
+              <div className="text-[11px] text-muted-foreground mt-1">Prototype v0.1</div>
+            </div>
+          </div>
 
-      <div className="ticks"></div>
+          <nav className="space-y-1">
+            <button
+              onClick={() => setTab('lineage')}
+              className={`w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium cursor-pointer transition-colors ${
+                tab === 'lineage'
+                  ? 'bg-primary/15 text-primary border border-primary/30'
+                  : 'text-muted-foreground hover:bg-accent hover:text-foreground border border-transparent'
+              }`}
+            >
+              <GitBranch className="h-4 w-4" />
+              Lineage Graph
+            </button>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+            <button
+              onClick={() => setTab('sandbox')}
+              className={`w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium cursor-pointer transition-colors ${
+                tab === 'sandbox'
+                  ? 'bg-primary/15 text-primary border border-primary/30'
+                  : 'text-muted-foreground hover:bg-accent hover:text-foreground border border-transparent'
+              }`}
+            >
+              <Flame className="h-4 w-4" />
+              Impact Sandbox
+            </button>
+          </nav>
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+        {/* Role / PII Masking Switcher + DB Status */}
+        <div className="space-y-2.5 pt-3 border-t border-sidebar-border">
+          <div className="rounded-lg border border-border bg-card/70 p-2.5 space-y-1.5">
+            <label className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground block">
+              RBAC Access Role
+            </label>
+            <select
+              value={role}
+              onChange={(e) => {
+                setRole(e.target.value)
+                showToast(`Switched role → ${e.target.value}`)
+              }}
+              className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-xs text-foreground cursor-pointer"
+            >
+              <option value="admin">Platform Admin (Unmasked)</option>
+              <option value="engineer">Data Engineer (PII Masked)</option>
+              <option value="analyst">Data Analyst (Read-Only)</option>
+            </select>
+          </div>
+
+          <div className="px-2 text-[10px] text-muted-foreground flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-emerald-400">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+              {graph?.storage_backend === 'supabase_postgresql' ? 'Supabase PG' : 'SQLite Local'}
+            </span>
+            <span>FastAPI :8000</span>
+          </div>
+        </div>
+      </aside>
+
+      {/* Main Area */}
+      <main className="flex-1 flex flex-col min-w-0 p-5 space-y-4 overflow-hidden">
+        {error && (
+          <div className="rounded-lg border border-rose-500/40 bg-rose-950/40 px-4 py-2.5 text-xs text-rose-200 flex items-center justify-between">
+            <span>{error}</span>
+            <Button variant="destructive" size="xs" onClick={loadData}>
+              Retry
+            </Button>
+          </div>
+        )}
+
+        {/* Header */}
+        <div className="flex flex-wrap items-end justify-between gap-3 shrink-0">
+          <div>
+            <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-primary">
+              DATA LINEAGE &amp; IMPACT ANALYSIS
+            </div>
+            <h1 className="text-xl font-bold tracking-tight mt-0.5">
+              {tab === 'lineage' ? 'Interactive Lineage Graph' : 'Impact & Guardrail Sandbox'}
+            </h1>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={handleReset}>
+              <RefreshCw className="h-3.5 w-3.5" /> Reset Seed
+            </Button>
+            <Button size="sm" onClick={() => setParseOpen(true)}>
+              <Plus className="h-4 w-4" /> Parse SQL
+            </Button>
+          </div>
+        </div>
+
+        {/* 3 Compact KPI Cards */}
+        <div className="grid grid-cols-3 gap-3.5 shrink-0">
+          <Card className="px-4 py-3 flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-500/15 text-sky-400">
+              <Database className="h-4 w-4" />
+            </div>
+            <div>
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Total Assets</div>
+              <div className="text-lg font-bold">{graph?.metrics.node_count ?? 0}</div>
+            </div>
+          </Card>
+
+          <Card className="px-4 py-3 flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-400">
+              <Share2 className="h-4 w-4" />
+            </div>
+            <div>
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Dependencies</div>
+              <div className="text-lg font-bold">{graph?.metrics.edge_count ?? 0}</div>
+            </div>
+          </Card>
+
+          <Card className="px-4 py-3 flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400">
+              <ShieldAlert className="h-4 w-4" />
+            </div>
+            <div>
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Active Guardrail
+              </div>
+              <div className="flex items-center gap-2">
+                {guardrailReport ? (
+                  <>
+                    <span className="text-lg font-bold font-mono">{guardrailReport.risk_score}/100</span>
+                    <Badge
+                      variant={
+                        guardrailReport.decision === 'BLOCKED'
+                          ? 'destructive'
+                          : guardrailReport.decision === 'WARN_CONFIRM'
+                            ? 'warning'
+                            : 'success'
+                      }
+                    >
+                      {guardrailReport.decision}
+                    </Badge>
+                  </>
+                ) : (
+                  <span className="text-sm text-muted-foreground">Click any node</span>
+                )}
+              </div>
+            </div>
+          </Card>
+        </div>
+
+        {/* Active View */}
+        <div className="flex-1 min-h-0">
+          {tab === 'lineage' ? (
+            <LineageGraphView
+              graph={graph}
+              selectedAssetId={selectedAssetId}
+              selectedDetail={selectedDetail}
+              detailLoading={detailLoading}
+              guardrailReport={guardrailReport}
+              simulating={simulating}
+              onSelectAsset={(id) => {
+                setSelectedAssetId(id)
+                if (id === null) setGuardrailReport(null)
+              }}
+              onSimulateDeletion={handleSimulateNode}
+              onClearSimulation={() => setGuardrailReport(null)}
+            />
+          ) : (
+            <GuardrailSandboxView
+              assets={assets}
+              logs={logs}
+              actorRole={role}
+              report={guardrailReport}
+              onReportGenerated={async (rep) => {
+                setGuardrailReport(rep)
+                const updatedLogs = await api.getGuardrailLogs()
+                setLogs(updatedLogs.logs)
+              }}
+              onHighlightInGraph={(rep) => {
+                setGuardrailReport(rep)
+                setSelectedAssetId(rep.target_node)
+                setTab('lineage')
+              }}
+              onQuickSimulateNode={handleSimulateNode}
+            />
+          )}
+        </div>
+      </main>
+
+      <ParseSqlDialog
+        open={parseOpen}
+        actorRole={role}
+        canIngest={Boolean(graph?.active_role.can_ingest)}
+        onClose={() => setParseOpen(false)}
+        onParsed={async (msg) => {
+          await loadData()
+          setTab('lineage')
+          showToast(msg)
+        }}
+      />
+
+      {toast && (
+        <div className="fixed bottom-4 right-4 z-50 rounded-lg border border-primary/40 bg-card px-3.5 py-2 text-xs text-foreground shadow-xl">
+          {toast}
+        </div>
+      )}
+    </div>
   )
 }
-
-export default App

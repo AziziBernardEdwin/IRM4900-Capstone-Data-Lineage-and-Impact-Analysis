@@ -24,8 +24,9 @@ class DeletionImpactAnalyzer(BaseModel):
 def detect_destructive_targets(sql: str, dialect: str = "postgres") -> List[str]:
     """
     Step 1: AST Inspection
-    Parses SQL to detect destructive operations (DROP, TRUNCATE, DELETE)
-    and extracts the target table names slated for removal.
+    Parses SQL to detect destructive operations (DROP, TRUNCATE, DELETE, ALTER DROP)
+    and extracts the target table names slated for removal or breaking modification.
+    Compatible with both sqlglot v20-v29 (.this) and sqlglot v30+ (.tables / .expressions).
     """
     targets = []
     expressions = sqlglot.parse(sql, read=dialect)
@@ -34,18 +35,35 @@ def detect_destructive_targets(sql: str, dialect: str = "postgres") -> List[str]
         if not expression:
             continue
 
-        # Detect DROP TABLE / VIEW
+        # Detect DROP TABLE / VIEW (sqlglot v30 stores tables in args["tables"], earlier versions in .this)
         if isinstance(expression, exp.Drop):
             if isinstance(expression.this, exp.Table):
                 targets.append(expression.this.sql(dialect=dialect))
+            for tbl in expression.args.get("tables") or []:
+                if isinstance(tbl, exp.Table):
+                    targets.append(tbl.sql(dialect=dialect))
 
-        # Detect TRUNCATE or DELETE
-        elif isinstance(expression, (exp.TruncateTable, exp.Delete)):
+        # Detect TRUNCATE TABLE (sqlglot v30 stores targets in .expressions, earlier versions in .this)
+        elif isinstance(expression, exp.TruncateTable):
+            if isinstance(expression.this, exp.Table):
+                targets.append(expression.this.sql(dialect=dialect))
+            for tbl in expression.expressions or []:
+                if isinstance(tbl, exp.Table):
+                    targets.append(tbl.sql(dialect=dialect))
+
+        # Detect DELETE FROM
+        elif isinstance(expression, exp.Delete):
             target = expression.this
             if isinstance(target, exp.Table):
                 targets.append(target.sql(dialect=dialect))
 
-    return list(set(targets))
+        # Detect destructive ALTER TABLE ... DROP COLUMN / CONSTRAINT
+        elif isinstance(expression, exp.Alter):
+            has_drop_action = any(isinstance(a, exp.Drop) for a in (expression.args.get("actions") or []))
+            if has_drop_action and isinstance(expression.this, exp.Table):
+                targets.append(expression.this.sql(dialect=dialect))
+
+    return sorted(list(set(targets)))
 
 
 def simulate_node_deletion(

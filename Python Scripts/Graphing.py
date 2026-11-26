@@ -15,6 +15,12 @@ class SQLPayload(BaseModel):
     sql: str
     dialect: Optional[str] = "postgres"
 
+def _canonical_table_name(table: exp.Table) -> str:
+    """Returns schema-qualified table name without SQL alias (e.g., 'raw.orders' instead of 'raw.orders AS o')."""
+    parts = [p for p in (table.catalog, table.db, table.name) if p]
+    return ".".join(parts)
+
+
 def build_lineage_graph(sql: str, dialect: str = "postgres") -> nx.DiGraph:
     """Parses SQL statements and constructs a directed lineage graph (Source -> Target)."""
     graph = nx.DiGraph()
@@ -28,6 +34,8 @@ def build_lineage_graph(sql: str, dialect: str = "postgres") -> nx.DiGraph:
         if not expression:
             continue
 
+        # Identify CTEs first to avoid treating temporary CTE names as physical source tables
+        ctes = {cte.alias_or_name for cte in expression.find_all(exp.CTE)}
         target_tables = set()
         
         # Identify target tables (CREATE TABLE, INSERT INTO, MERGE, UPDATE)
@@ -36,20 +44,20 @@ def build_lineage_graph(sql: str, dialect: str = "postgres") -> nx.DiGraph:
             if isinstance(target, exp.Schema):
                 target = target.this
             if isinstance(target, exp.Table):
-                target_name = target.sql(dialect=dialect)
+                target_name = _canonical_table_name(target)
                 target_tables.add(target_name)
                 graph.add_node(target_name, type="table", role="target")
 
-        # Extract all referenced tables
+        # Extract all referenced physical tables (excluding aliases and CTE names)
         all_tables = set()
         for table in expression.find_all(exp.Table):
-            table_name = table.sql(dialect=dialect)
+            table_name = _canonical_table_name(table)
+            if not table_name or table_name in ctes:
+                continue
             all_tables.add(table_name)
             if table_name not in graph:
                 graph.add_node(table_name, type="table", role="source")
 
-        # Identify CTEs to avoid treating temporary CTE names as physical source tables
-        ctes = {cte.alias_or_name for cte in expression.find_all(exp.CTE)}
         source_tables = all_tables - target_tables - ctes
 
         # Add directed edges from sources to targets
