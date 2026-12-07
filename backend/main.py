@@ -18,6 +18,9 @@ from pydantic import BaseModel, Field
 
 from backend.database import LineageDatabase
 
+from pydantic import BaseModel
+from backend.SaveState import save_version, list_versions, load_version, delete_version
+
 # Import Azizi's prototype scripts directly
 SCRIPTS_DIR = Path(__file__).resolve().parent.parent / "Python Scripts"
 if str(SCRIPTS_DIR) not in sys.path:
@@ -41,6 +44,12 @@ class GuardrailRequest(BaseModel):
     sql: Optional[str] = None
     dialect: str = "postgres"
     actor_role: str = "analyst"
+
+class SaveStateRequest(BaseModel):
+    tree_id: str
+    nodes: list
+    edges: list
+    label: str = "Manual"
 
 
 def _infer_layer_and_type(name: str, is_source: bool) -> tuple[str, str]:
@@ -244,6 +253,33 @@ def create_app(db_path: Optional[Path] = None) -> FastAPI:
     @app.post("/api/demo/reset")
     async def reset_demo():
         return db.seed(force=True)
+
+    @app.post("/api/demo/reset")
+    async def reset_demo():
+        return db.seed(force=True)
+
+    # --- Add your SaveState routes here ---
+    @app.post("/api/states/save")
+    async def api_save_state(req: SaveStateRequest):
+        return save_version(req.tree_id, req.nodes, req.edges, req.label)
+
+    @app.get("/api/states/list/{tree_id}")
+    async def api_list_states(tree_id: str):
+        return list_versions(tree_id)
+
+    @app.get("/api/states/load/{tree_id}/{version_id}")
+    async def api_load_state(tree_id: str, version_id: str):
+        data = load_version(tree_id, version_id)
+        if not data:
+            raise HTTPException(status_code=404, detail="Version not found")
+        return data
+
+    @app.delete("/api/states/delete/{tree_id}/{version_id}")
+    async def api_delete_state(tree_id: str, version_id: str):
+        deleted = delete_version(tree_id, version_id)
+        if not deleted:
+            raise HTTPException(status_code=404, detail="Version not found")
+        return {"status": "deleted", "version_id": version_id}
 
     return app
 

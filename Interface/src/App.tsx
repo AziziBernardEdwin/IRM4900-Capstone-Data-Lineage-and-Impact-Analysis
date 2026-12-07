@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Database, Flame, GitBranch, Plus, RefreshCw, Share2, ShieldAlert } from 'lucide-react'
-import { api } from '@/api'
+import { Database, Flame, GitBranch, Plus, RefreshCw, Share2, ShieldAlert, Trash2 } from 'lucide-react'
+import { api, deleteTreeState, listTreeStates, loadTreeState, saveTreeState, type SavedVersionMeta } from '@/api'
 import { ParseSqlDialog } from '@/components/ParseSqlDialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -26,6 +26,9 @@ export default function App() {
   const [parseOpen, setParseOpen] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [isSaving, setIsSaving] = useState(false)
+  const [savedVersions, setSavedVersions] = useState<SavedVersionMeta[]>([])
+  const [selectedVersionId, setSelectedVersionId] = useState<string>('')
 
   const showToast = useCallback((msg: string) => {
     setToast(msg)
@@ -43,9 +46,19 @@ export default function App() {
     }
   }, [role])
 
+  const refreshVersions = useCallback(async () => {
+    try {
+      const versions = await listTreeStates('default-tree')
+      setSavedVersions(versions)
+    } catch {
+      // Ignore if no versions exist yet
+    }
+  }, [])
+
   useEffect(() => {
     loadData()
-  }, [loadData])
+    refreshVersions()
+  }, [loadData, refreshVersions])
 
   useEffect(() => {
     if (!selectedAssetId) {
@@ -86,6 +99,58 @@ export default function App() {
     setGuardrailReport(null)
     await loadData()
     showToast('Reset database back to clean seed state.')
+  }
+
+  const handleManualSave = async () => {
+    if (!graph) return
+    setIsSaving(true)
+    try {
+      const result = await saveTreeState('default-tree', graph.nodes, graph.edges, 'Manual Save')
+      await refreshVersions()
+      showToast(`Saved tree version (${result.version_id.slice(0, 8)})`)
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Save failed')
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const handleLoadVersion = async (versionId: string) => {
+    if (!versionId) return
+    try {
+      const data = await loadTreeState('default-tree', versionId)
+      setGraph((prev) =>
+        prev
+          ? {
+              ...prev,
+              nodes: data.nodes,
+              edges: data.edges,
+              metrics: {
+                ...prev.metrics,
+                node_count: data.nodes.length,
+                edge_count: data.edges.length,
+              },
+            }
+          : prev,
+      )
+      setSelectedAssetId(null)
+      setGuardrailReport(null)
+      showToast(`Loaded "${data.label}" (${new Date(data.created_at).toLocaleTimeString()})`)
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Failed to load version')
+    }
+  }
+
+  const handleDeleteVersion = async () => {
+    if (!selectedVersionId) return
+    try {
+      await deleteTreeState('default-tree', selectedVersionId)
+      setSelectedVersionId('')
+      await refreshVersions()
+      showToast('Deleted saved state.')
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Failed to delete version')
+    }
   }
 
   const assets = graph?.nodes.map((n) => n.data) ?? []
@@ -187,6 +252,41 @@ export default function App() {
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={handleReset}>
               <RefreshCw className="h-3.5 w-3.5" /> Reset Seed
+            </Button>
+            <Button variant="outline" size="sm" onClick={handleManualSave} disabled={isSaving || !graph}>
+              {isSaving ? 'Saving...' : 'Save State'}
+            </Button>
+            <select
+              value={selectedVersionId}
+              onChange={(e) => setSelectedVersionId(e.target.value)}
+              disabled={savedVersions.length === 0}
+              className="h-8 rounded-md border border-input bg-background px-2.5 text-xs text-foreground cursor-pointer disabled:opacity-50"
+            >
+              <option value="" disabled>
+                {savedVersions.length === 0 ? 'No Saved States' : 'Select State...'}
+              </option>
+              {savedVersions.map((v) => (
+                <option key={v.version_id} value={v.version_id}>
+                  {v.label} — {new Date(v.created_at).toLocaleString()}
+                </option>
+              ))}
+            </select>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => handleLoadVersion(selectedVersionId)}
+              disabled={!selectedVersionId}
+            >
+              Load
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleDeleteVersion}
+              disabled={!selectedVersionId}
+              title="Delete selected state"
+            >
+              <Trash2 className="h-3.5 w-3.5 text-rose-400" />
             </Button>
             <Button size="sm" onClick={() => setParseOpen(true)}>
               <Plus className="h-4 w-4" /> Parse SQL
