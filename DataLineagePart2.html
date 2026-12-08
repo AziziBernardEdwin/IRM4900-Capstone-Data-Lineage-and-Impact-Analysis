@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Data lineage – Carleton Data Lineage</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#0A0D1A;--panel:#0F1424;--panel2:#131A30;--line:#1E2640;--ink:#E8ECF4;--mute:#8793A8;--blue:#5B8DEF;--blue2:#3B5FC4;--green:#3DBE8B;--amber:#E5A93A;--amber-bg:#2A2110;--red:#E5675A;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.5 Inter,system-ui,sans-serif;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app{display:grid;grid-template-columns:250px 1fr;min-height:100%}
+.sidebar{border-right:1px solid var(--line);background:var(--bg);display:flex;flex-direction:column;padding:28px 16px 16px;position:sticky;top:0;height:100vh;height:100dvh;z-index:30}
+.logo{display:flex;align-items:center;gap:12px;font-size:17px;line-height:1.2;font-weight:700;padding:0 8px 28px}
+.logo b{display:flex;gap:3px;align-items:flex-end;height:26px}.logo b i{display:block;width:6px;border-radius:2px;background:var(--blue)}
+.eyebrow{font-size:11px;letter-spacing:.2em;color:var(--mute);text-transform:uppercase;padding:0 12px;margin:8px 0 10px;font-weight:600}
+.nav{display:flex;flex-direction:column;gap:6px}
+.nav button{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 12px;border-radius:10px;border:1px solid transparent;background:none;color:var(--mute);text-align:left;font-size:15px}
+.nav button:hover{color:var(--ink);background:var(--panel)}
+.nav button[aria-current="page"]{background:var(--panel2);border-color:#2B4478;color:var(--ink)}
+.badge{margin-left:auto;background:#3A2B10;color:var(--amber);border-radius:6px;padding:0 8px;font-size:12px;font-weight:600}
+.status{margin-top:auto;border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--panel)}
+.status small,.muted{color:var(--mute)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:8px}
+.user{display:flex;align-items:center;gap:12px;padding:16px 8px 0;margin-top:16px;border-top:1px solid var(--line)}
+.av{width:40px;height:40px;border-radius:10px;background:#1E2848;color:#A3B8F7;display:grid;place-items:center;font-weight:700;font-size:13px}
+.user div{line-height:1.25}.user small{color:var(--mute)}
+main{min-width:0}
+.top{display:flex;gap:12px;align-items:center;padding:20px 32px;border-bottom:1px solid var(--line)}
+.search{position:relative;flex:0 1 620px;display:flex;align-items:center}
+.search svg{position:absolute;left:16px;color:var(--mute)}
+.search input{width:100%;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 64px 0 46px}
+.search input::placeholder{color:#677389}
+kbd{position:absolute;right:12px;border:1px solid var(--line);border-radius:6px;padding:1px 8px;font-size:11px;color:var(--mute);background:var(--panel)}
+.top .sp{flex:1}
+.ib{width:46px;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;position:relative}
+.ib .pip{position:absolute;top:10px;right:11px;width:7px;height:7px;border-radius:50%;background:var(--blue)}
+.env{min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 14px}
+.menu{display:none}
+.content{padding:28px 32px 40px;max-width:1700px}
+.crumb{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px}.crumb b{color:var(--ink);font-weight:500}
+.ey{margin:14px 0 6px;font-size:12px;letter-spacing:.18em;color:var(--blue);font-weight:700}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+h1{margin:0;font-size:36px;letter-spacing:-.02em;line-height:1.2}
+.head p{margin:4px 0 0;color:var(--mute);font-size:16px}
+.btns{display:flex;gap:12px}
+.btn{min-height:46px;padding:0 20px;border-radius:10px;border:1px solid var(--line);background:var(--bg);display:inline-flex;align-items:center;gap:10px;font-weight:600}
+.btn:hover{border-color:#34445f}
+.btn.pri{background:linear-gradient(#5A8CEB,#3B5FC4);border-color:#7AA2F5;box-shadow:0 0 20px #3B5FC455}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin:28px 0 24px}
+.stat{display:flex;gap:16px;align-items:center;padding:22px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.sic{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;flex:none}
+.stat .v{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px;min-width:0}
+.stat small{flex-basis:100%;margin-bottom:2px;font-size:11px;letter-spacing:.16em;color:var(--mute);font-weight:600}
+.stat strong{font-size:30px;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;white-space:nowrap}
+.card{border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden}
+.bar{display:flex;align-items:center;gap:12px;padding:0 24px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tabs{display:flex;gap:28px}
+.tab{background:none;border:0;border-bottom:2px solid transparent;min-height:60px;padding:0 4px;color:var(--mute);font-size:15px}
+.tab[aria-selected="true"]{color:var(--ink);border-color:var(--blue);font-weight:600}
+.bar .sp{flex:1}
+.live{font-size:13px;color:var(--mute)}
+.sm{min-height:42px;padding:0 14px;font-size:13px;font-weight:500;color:var(--mute)}
+.cnt{background:#1E2848;color:#A3B8F7;border-radius:5px;padding:0 6px;font-size:12px;font-weight:700}
+.fwrap{position:relative}
+.pop{position:absolute;right:0;top:48px;z-index:10;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:230px;box-shadow:0 12px 30px #0008}
+.pop label{display:flex;gap:10px;align-items:center;min-height:40px;font-size:14px}
+.pop input{width:18px;height:18px;accent-color:var(--blue)}
+.work{display:grid;grid-template-columns:1fr 340px;min-height:560px}
+.work.noside{grid-template-columns:1fr}
+.stage{position:relative;overflow:hidden;background-image:radial-gradient(#1A2335 1px,transparent 1px);background-size:24px 24px}
+.canvas{position:absolute;left:0;top:0;width:960px;height:520px;transform-origin:0 0}
+.lane{position:absolute;top:44px;font-size:11px;letter-spacing:.2em;color:#6C788E;font-weight:600}
+.edges{position:absolute;inset:0;overflow:visible;pointer-events:none}
+.edge{fill:none;stroke:#2E3C56;stroke-width:1.6;transition:stroke .2s,opacity .2s}
+.edge.on{stroke:var(--blue);stroke-width:2.2}
+.node{position:absolute;width:250px;height:92px;border-radius:12px;border:1px solid #243049;background:#0F1626;display:flex;gap:14px;align-items:center;padding:0 16px;text-align:left;transition:opacity .2s,border-color .2s,box-shadow .2s}
+.node:hover{border-color:#3A4B6B}
+.node.sel{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue),0 0 22px #5B8DEF44}
+.node.dim{opacity:.25}
+.node.hide{display:none}
+.ni{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:#172245;color:#8BA9F5;flex:none}
+.node.t .ni{background:#2A1F18;color:#E39A5F}
+.node>span:nth-child(2){min-width:0;flex:1}
+.node strong{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.node small{color:var(--mute);font-size:12px}
+.chk{position:absolute;top:8px;right:8px;width:20px;height:20px;border-radius:6px;display:grid;place-items:center;background:var(--green);color:#06210F}
+.chk.w{background:var(--amber);color:#2A1D00;font-weight:800;font-size:13px}
+.chk svg{width:14px;height:14px;stroke-width:3}
+.side{border-left:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
+.side[hidden]{display:none}
+.sh{display:flex;justify-content:space-between;align-items:center;padding:20px 24px;border-bottom:1px solid var(--line)}
+.sh .ni{width:48px;height:48px}
+.x{background:none;border:0;color:var(--mute);width:44px;height:44px;display:grid;place-items:center}
+.sb{padding:24px}
+.tag{display:inline-block;font-size:10px;letter-spacing:.14em;font-weight:700;color:#A3B8F7;background:#1A2444;padding:5px 10px;border-radius:6px}
+.sb h2{margin:14px 0 2px;font-size:24px}
+.issue{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:18px 0 0;min-height:52px;padding:0 14px;border-radius:10px;border:1px solid #5C4716;background:var(--amber-bg);color:var(--amber);font-size:12px;font-weight:500}
+.issue span{flex:1}
+.ptabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin:22px -24px 0;padding:0 24px}
+.ptabs button{background:none;border:0;border-bottom:2px solid transparent;min-height:44px;padding:0;color:var(--mute);font-size:13px}
+.ptabs button[aria-selected="true"]{color:var(--ink);border-color:var(--blue);font-weight:600}
+.pb{padding-top:18px;font-size:13px}
+.pb h3{margin:0 0 8px;font-size:13px;font-weight:600}
+.pb p{margin:0 0 16px;color:var(--mute);line-height:1.6}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;color:var(--mute);font-size:12px}.kv span:last-child{color:var(--ink);font-weight:500}
+.list{list-style:none;margin:0;padding:0}.list li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.list em{font-style:normal;color:var(--mute)}
+.pass{color:var(--green)}.fail{color:var(--red)}
+.tbl{padding:28px;overflow:auto}
+.tbl table{width:100%;border-collapse:collapse;min-width:520px}
+.tbl th{font-size:11px;letter-spacing:.14em;color:var(--mute);text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+.tbl td{padding:12px;border-bottom:1px solid var(--line)}
+.tbl h3{margin:0 0 14px;font-size:16px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);opacity:0;background:var(--panel2);border:1px solid #2B3B57;border-radius:10px;padding:12px 18px;transition:.25s;z-index:60;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1;transform:translateX(-50%)}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:24px;width:min(460px,92vw)}
+dialog::backdrop{background:#000A}
+dialog h2{margin:0 0 6px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+.opts button{min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.opts button[aria-pressed="true"]{border-color:var(--blue);background:var(--panel2)}
+.ev{padding:10px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}
+@media (max-width:1100px){.work{grid-template-columns:1fr}.side{border-left:0;border-top:1px solid var(--line)}}
+@media (max-width:900px){
+ .app{grid-template-columns:1fr}
+ .sidebar{position:fixed;left:0;top:0;width:260px;transform:translateX(-105%);transition:transform .25s;background:var(--panel)}
+ .sidebar.open{transform:none}
+ .scrim{position:fixed;inset:0;background:#0009;z-index:25;opacity:0;pointer-events:none;transition:opacity .25s}
+ .nav-open .scrim{opacity:1;pointer-events:auto}
+ .menu{display:grid}
+ .top{padding:14px 16px}.content{padding:20px 16px 32px}
+ .top .env{display:none}
+ h1{font-size:30px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></symbol>
+<symbol id="code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+<symbol id="flow" viewBox="0 0 24 24"><circle cx="5" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="12" cy="19" r="2"/><path d="M5 7c0 5 7 4 7 10M19 7c0 5-7 4-7 10"/></symbol>
+<symbol id="pulse" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M6 12h3l2-4 3 8 2-4h2"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="filter" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></symbol>
+<symbol id="fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"/></symbol>
+<symbol id="ok" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+<symbol id="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+<symbol id="menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M10 10v10"/></symbol>
+</defs></svg>
+
+<div class="app">
+<aside class="sidebar" id="aside">
+ <div class="logo"><b aria-hidden="true"><i style="height:12px"></i><i style="height:24px"></i><i style="height:18px"></i></b>Carleton Data Lineage</div>
+ <div class="eyebrow">Workspace</div>
+ <nav class="nav" aria-label="Workspace" id="nav">
+  <button type="button" data-v="Overview"><svg class="i"><use href="#grid"/></svg>Overview</button>
+  <button type="button" data-v="Lineage" aria-current="page"><svg class="i"><use href="#flow"/></svg>Lineage</button>
+  <button type="button" data-v="Data catalog"><svg class="i"><use href="#db"/></svg>Data catalog</button>
+  <button type="button" data-v="Data quality"><svg class="i"><use href="#pulse"/></svg>Data quality<span class="badge">3</span></button>
+  <button type="button" data-v="Governance"><svg class="i"><use href="#shield"/></svg>Governance</button>
+ </nav>
+ <div class="status"><div><span class="dot"></span>All systems operational</div><small id="sync">Last sync 4 minutes ago</small></div>
+ <div class="user"><div class="av">RN</div><div><strong>Randy Ngo</strong><br><small>Data Platform</small></div></div>
+</aside>
+
+<main>
+ <div class="top">
+  <button class="ib menu" id="menu" type="button" aria-label="Open menu"><svg class="i"><use href="#menu"/></svg></button>
+  <div class="search"><svg class="i"><use href="#search"/></svg><input id="q" type="search" placeholder="Search data assets, columns, dashboards…" aria-label="Search data assets"><kbd>⌘ K</kbd></div>
+  <div class="sp"></div>
+  <button class="ib" type="button" id="bell" aria-label="Notifications"><svg class="i"><use href="#bell"/></svg><span class="pip"></span></button>
+  <select class="env" id="env" aria-label="Environment"><option>Production</option><option>Staging</option><option>Development</option></select>
+ </div>
+
+ <div class="content">
+  <div class="crumb"><svg class="i"><use href="#table"/></svg>Workspace <svg class="i" style="width:14px"><use href="#chev"/></svg> Data platform <svg class="i" style="width:14px"><use href="#chev"/></svg> <b>Lineage</b></div>
+  <div class="ey">DATA OBSERVABILITY <span class="muted">/</span> LINEAGE</div>
+  <div class="head">
+   <div><h1>Data lineage</h1><p>Trace dependencies, understand impact, and build trust across your data stack.</p></div>
+   <div class="btns"><button class="btn" type="button" id="hist"><svg class="i"><use href="#clock"/></svg>History</button><button class="btn pri" type="button" id="add"><svg class="i"><use href="#plus"/></svg>Add data source</button></div>
+  </div>
+
+  <div class="stats">
+   <div class="stat"><div class="sic" style="background:#172245;color:#8BA9F5"><svg class="i"><use href="#db"/></svg></div><div class="v"><small>DATA ASSETS</small><strong id="s1">1,284</strong><span style="color:var(--green)">+42 this week</span></div></div>
+   <div class="stat"><div class="sic" style="background:#12302F;color:#5FD0C3"><svg class="i"><use href="#flow"/></svg></div><div class="v"><small>CONNECTIONS</small><strong id="s2">3,891</strong><span class="muted">Across 12 sources</span></div></div>
+   <div class="stat"><div class="sic" style="background:#12301F;color:var(--green)"><svg class="i"><use href="#ok"/></svg></div><div class="v"><small>HEALTHY ASSETS</small><strong>97.8%</strong><span style="color:var(--green)">+0.6% this month</span></div></div>
+   <div class="stat"><div class="sic" style="background:#33270F;color:var(--amber)"><svg class="i"><use href="#warn"/></svg></div><div class="v"><small>ACTIVE ISSUES</small><strong>3</strong><span style="color:var(--amber)">2 need attention</span></div></div>
+  </div>
+
+  <div class="card">
+   <div class="bar">
+    <div class="tabs" role="tablist" aria-label="View"><button class="tab" role="tab" type="button" id="t-graph" aria-selected="true">Lineage graph</button><button class="tab" role="tab" type="button" id="t-col" aria-selected="false">Column view</button></div>
+    <div class="sp"></div>
+    <span class="live"><span class="dot" style="margin-right:6px"></span>Live · <span id="live">updated now</span></span>
+    <div class="fwrap"><button class="btn sm" type="button" id="fbtn" aria-expanded="false"><svg class="i"><use href="#filter"/></svg>Filters <span class="cnt" id="fcnt">2</span></button>
+     <div class="pop" id="pop" hidden><label><input type="checkbox" id="f-healthy" checked>Show healthy assets</label><label><input type="checkbox" id="f-trans" checked>Show transformations</label></div></div>
+    <button class="btn sm" type="button" id="fit"><svg class="i"><use href="#fit"/></svg>Fit view</button>
+   </div>
+   <div class="work" id="work">
+    <div class="stage" id="stage"><div class="canvas" id="canvas">
+     <div class="lane" style="left:30px">SOURCES</div><div class="lane" style="left:365px">TRANSFORMATIONS</div><div class="lane" style="left:700px">WAREHOUSE</div>
+     <svg class="edges" id="edges" width="960" height="520"><defs>
+      <marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#5B8DEF"/></marker>
+      <marker id="ar0" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0l8 4-8 4z" fill="#2E3C56"/></marker>
+     </defs></svg>
+    </div></div>
+    <div class="tbl" id="cols" hidden></div>
+    <aside class="side" id="side"></aside>
+   </div>
+  </div>
+ </div>
+</main>
+</div>
+<div class="scrim" id="scrim"></div>
+<div class="toast" id="toast" role="status"></div>
+<dialog id="dlg"></dialog>
+
+<script>
+(function(){
+var $=function(s){return document.querySelector(s)},$$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+var NODE_W=250;
+var N=[
+{id:'customers',name:'customers',sub:'production_db',kind:'s',x:30,y:110,ty:'POSTGRES TABLE',loc:'production_db · public',ok:1,desc:'Raw customer records replicated from the production application database.',owner:'Platform Engineering',upd:'12 minutes ago',fresh:'Within SLA',cols:[['customer_id','bigint','—'],['email','text','—'],['created_at','timestamp','—'],['region','text','—']],tests:[['unique customer_id',1],['not null email',1]]},
+{id:'orders',name:'orders',sub:'production_db',kind:'s',x:30,y:340,ty:'POSTGRES TABLE',loc:'production_db · public',ok:1,desc:'Raw order headers and line totals captured at checkout.',owner:'Platform Engineering',upd:'9 minutes ago',fresh:'Within SLA',cols:[['order_id','bigint','—'],['customer_id','bigint','—'],['amount','numeric','—'],['ordered_at','timestamp','—']],tests:[['unique order_id',1],['relationships customer_id',1]]},
+{id:'stg_customers',name:'stg_customers',sub:'transform.clean',kind:'t',x:365,y:110,ty:'DBT MODEL',loc:'transform · clean',ok:1,desc:'Cleaned and typed customer records with standardized region codes.',owner:'Analytics Engineering',upd:'6 minutes ago',fresh:'Within SLA',cols:[['customer_id','bigint','customers.customer_id'],['email_domain','text','customers.email'],['region','text','customers.region']],tests:[['unique customer_id',1],['accepted_values region',1]]},
+{id:'int_customer_orders',name:'int_customer_orders',sub:'transform.join',kind:'t',x:365,y:340,ty:'DBT MODEL',loc:'transform · join',ok:1,desc:'Joins customers to their orders to prepare per-customer order history.',owner:'Analytics Engineering',upd:'6 minutes ago',fresh:'Within SLA',cols:[['customer_id','bigint','stg_customers.customer_id'],['order_id','bigint','orders.order_id'],['amount','numeric','orders.amount']],tests:[['not null order_id',1],['row count > 0',1]]},
+{id:'dim_customer_360',name:'dim_customer_360',sub:'customer_mart',kind:'w',x:700,y:105,ty:'SNOWFLAKE TABLE',loc:'customer_mart · analytics',ok:1,desc:'Customer dimension combining profile attributes and lifetime activity.',owner:'Customer Analytics',upd:'6 minutes ago',fresh:'Within SLA',cols:[['customer_key','bigint','stg_customers.customer_id'],['region','text','stg_customers.region'],['lifetime_orders','int','int_customer_orders.order_id']],tests:[['unique customer_key',1]]},
+{id:'fct_revenue',name:'fct_revenue',sub:'finance_mart',kind:'w',x:700,y:340,ty:'SNOWFLAKE TABLE',loc:'finance_mart · analytics',ok:0,issue:'1 quality issue detected',desc:'Core fact table containing daily recognized revenue by customer and product. Used for executive reporting.',owner:'Finance Analytics',upd:'4 minutes ago',fresh:'Within SLA',cols:[['revenue_date','date','int_customer_orders.ordered_at'],['customer_key','bigint','dim_customer_360.customer_key'],['recognized_revenue','numeric','int_customer_orders.amount'],['product_id','int','int_customer_orders.order_id']],tests:[['not null revenue_date',1],['revenue >= 0',1],['freshness < 6h',1],['revenue matches ledger',0]]}
+];
+var E=[['customers','stg_customers'],['orders','int_customer_orders'],['stg_customers','dim_customer_360'],['stg_customers','int_customer_orders'],['int_customer_orders','fct_revenue'],['dim_customer_360','fct_revenue']];
+var by={};N.forEach(function(n){by[n.id]=n});
+if(!/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent))$('kbd').textContent='Ctrl K';
+var canvas=$('#canvas'),edgesSvg=$('#edges'),sel='fct_revenue',view='graph',ptab='Overview',query='';
+var IC={s:'db',t:'code',w:'db'};
+function ico(n){return '<svg class="i"><use href="#'+n+'"/></svg>'}
+/* nodes */
+N.forEach(function(n){
+ var b=document.createElement('button');b.type='button';b.id='n-'+n.id;b.className='node '+(n.kind==='t'?'t':'');b.style.left=n.x+'px';b.style.top=n.y+'px';
+ b.innerHTML='<span class="ni">'+ico(IC[n.kind])+'</span><span><strong></strong><small></small></span><span class="chk'+(n.ok?'':' w')+'">'+(n.ok?ico('ok'):'!')+'</span>';
+ b.querySelector('strong').textContent=n.name;b.querySelector('small').textContent=n.sub;b.title=n.name;
+ b.setAttribute('aria-label',n.name+(n.ok?', healthy':', has a quality issue'));
+ b.onclick=function(){select(n.id)};canvas.appendChild(b);
+});
+var paths=E.map(function(e){var p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('class','edge');edgesSvg.appendChild(p);return {el:p,a:e[0],b:e[1]}});
+function drawEdges(){paths.forEach(function(e){var a=by[e.a],b=by[e.b],x1=a.x+NODE_W,y1=a.y+46,x2=b.x,y2=b.y+46,m=(x2-x1)/2;e.el.setAttribute('d','M'+x1+' '+y1+' C'+(x1+m)+' '+y1+' '+(x2-m)+' '+y2+' '+x2+' '+y2)})}
+drawEdges();
+/* state */
+function visible(n){return !(n.kind==='t'&&!$('#f-trans').checked)&&!(n.ok&&!$('#f-healthy').checked&&n.id!==sel)}
+function related(id){var s={};s[id]=1;(function up(i){E.forEach(function(e){if(e[1]===i&&!s[e[0]]){s[e[0]]=1;up(e[0])}})})(id);(function dn(i){E.forEach(function(e){if(e[0]===i&&!s[e[1]]){s[e[1]]=1;dn(e[1])}})})(id);return s}
+function paint(){
+ var rel=related(sel),q=query.toLowerCase();
+ N.forEach(function(n){var el=$('#n-'+n.id);el.classList.toggle('hide',!visible(n));el.classList.toggle('sel',n.id===sel);
+  var match=!q||n.name.toLowerCase().indexOf(q)>-1||n.sub.toLowerCase().indexOf(q)>-1;el.classList.toggle('dim',q?!match:(!!sel&&!rel[n.id]))});
+ paths.forEach(function(e){var show=visible(by[e.a])&&visible(by[e.b]);e.el.style.display=show?'':'none';var on=!!sel&&rel[e.a]&&rel[e.b];e.el.classList.toggle('on',on);e.el.setAttribute('marker-end',on?'url(#ar)':'url(#ar0)');e.el.style.opacity=q?.25:''});
+}
+function sideHTML(n){
+ var h='<div class="sh"><span class="ni" style="background:#1A2444;color:#8BA9F5">'+ico('table')+'</span><button class="x" id="close" type="button" aria-label="Close details">'+ico('x')+'</button></div><div class="sb"><span class="tag"></span><h2></h2><div class="muted loc"></div>';
+ if(n.issue)h+='<button class="issue" type="button" id="iss">'+ico('warn')+'<span></span>'+ico('chev')+'</button>';
+ h+='<div class="ptabs" role="tablist">'+['Overview','Columns','Tests'].map(function(t){return '<button role="tab" type="button" data-p="'+t+'" aria-selected="'+(t===ptab)+'">'+t+'</button>'}).join('')+'</div><div class="pb" id="pb"></div></div>';
+ return h;
+}
+function pbody(n){
+ var pb=$('#pb');pb.textContent='';
+ if(ptab==='Overview'){
+  pb.innerHTML='<h3>About</h3><p></p><div class="kv"><span>Owner</span><span></span></div><div class="kv"><span>Last updated</span><span></span></div><div class="kv"><span>Freshness</span><span><i class="dot" style="margin-right:6px"></i></span></div>';
+  pb.querySelector('p').textContent=n.desc;var v=pb.querySelectorAll('.kv span:last-child');v[0].textContent=n.owner;v[1].textContent=n.upd;v[2].appendChild(document.createTextNode(n.fresh));
+ }else{
+  var ul=document.createElement('ul');ul.className='list';
+  (ptab==='Columns'?n.cols.map(function(c){return [c[0],c[1],'']}):n.tests).forEach(function(r){var li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('em');a.textContent=r[0];
+   if(ptab==='Columns')b.textContent=r[1];else{b.textContent=r[1]?'Passing':'Failing';b.className=r[1]?'pass':'fail'}li.appendChild(a);li.appendChild(b);ul.appendChild(li)});pb.appendChild(ul);
+ }
+}
+function renderSide(){
+ var side=$('#side'),n=by[sel];if(!n){side.hidden=true;$('#work').classList.add('noside');return}
+ side.hidden=false;$('#work').classList.remove('noside');side.innerHTML=sideHTML(n);
+ side.querySelector('.tag').textContent=n.ty;side.querySelector('h2').textContent=n.name;side.querySelector('.loc').textContent=n.loc;
+ if(n.issue)side.querySelector('#iss span').textContent=n.issue;
+ pbody(n);
+ $('#close').onclick=function(){sel=null;renderAll()};
+ if($('#iss'))$('#iss').onclick=function(){ptab='Tests';renderSide();toast('Failing test: revenue matches ledger')};
+ $$('.ptabs button').forEach(function(b){b.onclick=function(){ptab=b.dataset.p;renderSide()}});
+}
+function renderCols(){
+ var n=by[sel]||N[N.length-1],box=$('#cols');box.textContent='';
+ var h=document.createElement('h3');h.textContent='Columns in '+n.name;box.appendChild(h);
+ var t=document.createElement('table');t.innerHTML='<thead><tr><th>COLUMN</th><th>TYPE</th><th>DERIVED FROM</th></tr></thead>';
+ var tb=document.createElement('tbody');n.cols.forEach(function(c){var tr=document.createElement('tr');c.forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td)});tb.appendChild(tr)});t.appendChild(tb);box.appendChild(t);
+}
+function select(id){sel=id;ptab='Overview';renderAll()}
+function renderAll(){
+ var g=view==='graph';$('#stage').hidden=!g;$('#cols').hidden=g;
+ $('#t-graph').setAttribute('aria-selected',g);$('#t-col').setAttribute('aria-selected',!g);
+ paint();renderSide();if(!g)renderCols();fit();
+}
+function fit(){var st=$('#stage');if(st.hidden)return;var w=st.clientWidth,s=Math.min(1,w/960);canvas.style.transform='scale('+s+')';st.style.height=Math.max(520*s,0)+'px'}
+$('#fit').onclick=function(){view='graph';renderAll();toast('Graph fitted to view')};
+window.addEventListener('resize',fit);if(window.ResizeObserver)new ResizeObserver(fit).observe($('#stage'));
+$('#t-graph').onclick=function(){view='graph';renderAll()};$('#t-col').onclick=function(){view='col';renderAll()};
+/* filters */
+function fcount(){var c=($('#f-healthy').checked?1:0)+($('#f-trans').checked?1:0);$('#fcnt').textContent=c}
+$('#fbtn').onclick=function(){var p=$('#pop');p.hidden=!p.hidden;$('#fbtn').setAttribute('aria-expanded',!p.hidden)};
+$('#f-healthy').onchange=$('#f-trans').onchange=function(){fcount();paint()};
+document.addEventListener('click',function(e){if(!e.target.closest('.fwrap')){$('#pop').hidden=true;$('#fbtn').setAttribute('aria-expanded','false')}});
+/* search */
+$('#q').addEventListener('input',function(e){query=e.target.value.trim();paint()});
+$('#q').addEventListener('keydown',function(e){if(e.key==='Enter'&&query){var m=N.filter(function(n){return n.name.toLowerCase().indexOf(query.toLowerCase())>-1})[0];if(m)select(m.id);else toast('No assets match “'+query+'”')}if(e.key==='Escape'){this.value='';query='';paint()}});
+document.addEventListener('keydown',function(e){
+ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#q').focus()}
+ if(e.key==='Escape'){navToggle(false);$('#pop').hidden=true;$('#fbtn').setAttribute('aria-expanded','false')}
+});
+/* nav, menu, misc */
+var tt;function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(function(){t.classList.remove('on')},2600)}
+function navToggle(o){$('#aside').classList.toggle('open',o);document.body.classList.toggle('nav-open',o)}
+$$('#nav button').forEach(function(b){b.onclick=function(){if(b.dataset.v!=='Lineage')toast(b.dataset.v+' isn’t part of this mockup yet');navToggle(false)}});
+$('#menu').onclick=function(){navToggle(!$('#aside').classList.contains('open'))};
+$('#scrim').onclick=function(){navToggle(false)};
+$('#bell').onclick=function(){toast('1 new alert: fct_revenue failed a quality test')};
+$('#env').onchange=function(e){toast('Switched to '+e.target.value);$('#sync').textContent='Last sync just now'};
+var secs=0;setInterval(function(){secs+=5;$('#live').textContent=secs<10?'updated now':secs<60?'updated '+secs+'s ago':'updated '+Math.floor(secs/60)+'m ago'},5000);
+var dlg=$('#dlg');
+$('#hist').onclick=function(){dlg.innerHTML='<h2>History</h2><p class="muted">Recent lineage changes</p>'+[['fct_revenue test failed','4 min ago'],['int_customer_orders rebuilt','6 min ago'],['orders schema synced','9 min ago'],['3 new assets discovered','1 hr ago']].map(function(r){return '<div class="ev"><span>'+r[0]+'</span><span class="muted">'+r[1]+'</span></div>'}).join('')+'<div class="opts" style="grid-template-columns:1fr"><button type="button" id="dc">Close</button></div>';dlg.showModal();$('#dc').onclick=function(){dlg.close()}};
+$('#add').onclick=function(){var pick='Snowflake';dlg.innerHTML='<h2>Add data source</h2><p class="muted">Choose a source to connect.</p><div class="opts">'+['Snowflake','Postgres','BigQuery','dbt'].map(function(s,i){return '<button type="button" aria-pressed="'+(i===0)+'">'+s+'</button>'}).join('')+'</div><div class="btns" style="justify-content:flex-end"><button class="btn" type="button" id="dc">Cancel</button><button class="btn pri" type="button" id="dk">Connect</button></div>';dlg.showModal();
+ $$('.opts button').forEach(function(b){b.onclick=function(){$$('.opts button').forEach(function(x){x.setAttribute('aria-pressed','false')});b.setAttribute('aria-pressed','true');pick=b.textContent}});
+ $('#dc').onclick=function(){dlg.close()};$('#dk').onclick=function(){dlg.close();$('#s1').textContent='1,285';$('#s2').textContent='3,893';toast(pick+' connected (demo: nothing was actually linked)')}};
+renderAll();
+})();
+</script>
+</body>
+</html>
