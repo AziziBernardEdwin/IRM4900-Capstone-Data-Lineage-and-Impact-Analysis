@@ -100,3 +100,34 @@ export async function deleteTreeState(treeId: string, versionId: string) {
   }
   return res.json();
 }
+
+export interface AddAssetPayload {
+  id: string;
+  layer: string;
+  asset_type: string;
+  description?: string;
+  connect_from?: string;
+  connect_to?: string;
+}
+
+export async function addAsset(payload: AddAssetPayload) {
+  const res = await fetch("http://127.0.0.1:8000/api/assets", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    throw new Error("Failed to add asset");
+  }
+  return res.json();
+}
+
+export async function deleteAsset(assetId: string) {
+  const res = await fetch(`http://127.0.0.1:8000/api/assets/${encodeURIComponent(assetId)}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) {
+    throw new Error("Failed to delete asset");
+  }
+  return res.json();
+}

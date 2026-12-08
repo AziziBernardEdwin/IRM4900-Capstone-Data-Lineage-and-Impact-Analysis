@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Database, Flame, GitBranch, Plus, RefreshCw, Share2, ShieldAlert, Trash2 } from 'lucide-react'
-import { api, deleteTreeState, listTreeStates, loadTreeState, saveTreeState, type SavedVersionMeta } from '@/api'
+import { Database, Flame, GitBranch, Plus, RefreshCw, Share2, ShieldAlert, Trash2, Undo2 } from 'lucide-react'
+import { addAsset, api, deleteAsset, deleteTreeState, listTreeStates, loadTreeState, saveTreeState, type AddAssetPayload, type SavedVersionMeta } from '@/api'
+import { AddFeatureSidebar } from '@/components/AddFeatureSidebar'
 import { ParseSqlDialog } from '@/components/ParseSqlDialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -29,6 +30,8 @@ export default function App() {
   const [isSaving, setIsSaving] = useState(false)
   const [savedVersions, setSavedVersions] = useState<SavedVersionMeta[]>([])
   const [selectedVersionId, setSelectedVersionId] = useState<string>('')
+  const [editSidebarOpen, setEditSidebarOpen] = useState(true)
+  const [history, setHistory] = useState<GraphResponse[]>([])
 
   const showToast = useCallback((msg: string) => {
     setToast(msg)
@@ -97,6 +100,7 @@ export default function App() {
     await api.resetDemo()
     setSelectedAssetId(null)
     setGuardrailReport(null)
+    setHistory([])
     await loadData()
     showToast('Reset database back to clean seed state.')
   }
@@ -151,6 +155,75 @@ export default function App() {
     } catch (e) {
       showToast(e instanceof Error ? e.message : 'Failed to delete version')
     }
+  }
+
+  const handleAddAsset = async (payload: AddAssetPayload) => {
+    try {
+      await addAsset(payload)
+      await loadData()
+      showToast(`Added "${payload.id}" to lineage.`)
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Failed to add asset')
+    }
+  }
+
+  const getDownstreamIds = (startId: string, edges: { source: string; target: string }[]) => {
+    const toDelete = new Set<string>([startId])
+    const queue = [startId]
+    while (queue.length > 0) {
+      const current = queue.shift()!
+      for (const edge of edges) {
+        if (edge.source === current && !toDelete.has(edge.target)) {
+          toDelete.add(edge.target)
+          queue.push(edge.target)
+        }
+      }
+    }
+    return toDelete
+  }
+
+  const handleDeleteAsset = async (assetId: string) => {
+    if (!graph) return
+    setHistory((prev) => [...prev, graph])
+
+    const toDelete = getDownstreamIds(assetId, graph.edges)
+
+    try {
+      await Promise.all(Array.from(toDelete).map((id) => deleteAsset(id)))
+
+      const remainingNodes = graph.nodes.filter((n) => !toDelete.has(n.id))
+      const remainingEdges = graph.edges.filter(
+        (e) => !toDelete.has(e.source) && !toDelete.has(e.target),
+      )
+
+      setGraph({
+        ...graph,
+        nodes: remainingNodes,
+        edges: remainingEdges,
+        metrics: {
+          ...graph.metrics,
+          node_count: remainingNodes.length,
+          edge_count: remainingEdges.length,
+        },
+      })
+
+      if (selectedAssetId && toDelete.has(selectedAssetId)) {
+        setSelectedAssetId(null)
+      }
+      showToast(`Deleted "${assetId}" and ${toDelete.size - 1} downstream node(s).`)
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Failed to delete asset')
+    }
+  }
+
+  const handleRevert = () => {
+    if (history.length === 0) return
+    const previous = history[history.length - 1]
+    setHistory((prev) => prev.slice(0, -1))
+    setGraph(previous)
+    setSelectedAssetId(null)
+    setGuardrailReport(null)
+    showToast('Reverted to previous lineage state.')
   }
 
   const assets = graph?.nodes.map((n) => n.data) ?? []
@@ -253,6 +326,9 @@ export default function App() {
             <Button variant="outline" size="sm" onClick={handleReset}>
               <RefreshCw className="h-3.5 w-3.5" /> Reset Seed
             </Button>
+            <Button variant="outline" size="sm" onClick={handleRevert} disabled={history.length === 0}>
+              <Undo2 className="h-3.5 w-3.5 mr-1" /> Revert
+            </Button>
             <Button variant="outline" size="sm" onClick={handleManualSave} disabled={isSaving || !graph}>
               {isSaving ? 'Saving...' : 'Save State'}
             </Button>
@@ -287,6 +363,9 @@ export default function App() {
               title="Delete selected state"
             >
               <Trash2 className="h-3.5 w-3.5 text-rose-400" />
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setEditSidebarOpen((o) => !o)}>
+              {editSidebarOpen ? 'Hide Editor' : 'Edit Lineage'}
             </Button>
             <Button size="sm" onClick={() => setParseOpen(true)}>
               <Plus className="h-4 w-4" /> Parse SQL
@@ -386,6 +465,14 @@ export default function App() {
           )}
         </div>
       </main>
+
+      <AddFeatureSidebar
+        open={editSidebarOpen}
+        existingNodeIds={assets.map((a) => a.id)}
+        onClose={() => setEditSidebarOpen(false)}
+        onAddAsset={handleAddAsset}
+        onDeleteAsset={handleDeleteAsset}
+      />
 
       <ParseSqlDialog
         open={parseOpen}

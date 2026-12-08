@@ -51,6 +51,13 @@ class SaveStateRequest(BaseModel):
     edges: list
     label: str = "Manual"
 
+class AddAssetRequest(BaseModel):
+    id: str = Field(..., min_length=1)
+    layer: str = "source"
+    asset_type: str = "table"
+    description: str = ""
+    connect_from: Optional[str] = None
+    connect_to: Optional[str] = None
 
 def _infer_layer_and_type(name: str, is_source: bool) -> tuple[str, str]:
     lower = name.lower()
@@ -258,7 +265,7 @@ def create_app(db_path: Optional[Path] = None) -> FastAPI:
     async def reset_demo():
         return db.seed(force=True)
 
-    # --- Add your SaveState routes here ---
+    # Save State Routes
     @app.post("/api/states/save")
     async def api_save_state(req: SaveStateRequest):
         return save_version(req.tree_id, req.nodes, req.edges, req.label)
@@ -280,6 +287,49 @@ def create_app(db_path: Optional[Path] = None) -> FastAPI:
         if not deleted:
             raise HTTPException(status_code=404, detail="Version not found")
         return {"status": "deleted", "version_id": version_id}
+
+    #ADD/delete Assets
+    @app.post("/api/assets")
+    async def add_asset(payload: AddAssetRequest):
+        new_asset = {
+            "id": payload.id,
+            "name": payload.id,
+            "asset_type": payload.asset_type,
+            "layer": payload.layer,
+            "schema_name": payload.id.split(".")[0] if "." in payload.id else "public",
+            "description": payload.description or "Manually added asset.",
+            "owner": "Manual",
+            "sensitivity": "internal",
+            "columns": [],
+            "transformation_sql": "",
+        }
+        db.upsert_assets([new_asset])
+
+        new_edges = []
+        if payload.connect_from:
+            new_edges.append({
+                "id": f"{payload.connect_from}->{payload.id}",
+                "source": payload.connect_from,
+                "target": payload.id,
+                "relation": "DERIVES_FROM",
+            })
+        if payload.connect_to:
+            new_edges.append({
+                "id": f"{payload.id}->{payload.connect_to}",
+                "source": payload.id,
+                "target": payload.connect_to,
+                "relation": "DERIVES_FROM",
+            })
+        if new_edges:
+            db.upsert_edges(new_edges)
+
+        return {"status": "added", "asset": new_asset}
+
+    @app.delete("/api/assets/{asset_id:path}")
+    async def delete_asset(asset_id: str):
+        if hasattr(db, "delete_asset"):
+            db.delete_asset(asset_id)
+        return {"status": "deleted", "id": asset_id}
 
     return app
 
