@@ -380,3 +380,4 @@ class LineageDatabase:
         with self._connect() as conn:
             rows = conn.execute("SELECT * FROM guardrail_logs ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
         return [dict(r) for r in rows]
+
