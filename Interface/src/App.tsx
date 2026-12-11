@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Database, Flame, GitBranch, Plus, RefreshCw, Share2, ShieldAlert, Trash2, Undo2 } from 'lucide-react'
+import { Database, Flame, GitBranch, List, Plus, RefreshCw, Share2, ShieldAlert, Trash2, Undo2 } from 'lucide-react'
 import { addAsset, api, deleteAsset, deleteTreeState, listTreeStates, loadTreeState, saveTreeState, type AddAssetPayload, type SavedVersionMeta } from '@/api'
 import { AddFeatureSidebar } from '@/components/AddFeatureSidebar'
 import { ParseSqlDialog } from '@/components/ParseSqlDialog'
@@ -7,10 +7,11 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import type { AssetDetailResponse, GraphResponse, GuardrailLog, GuardrailReport } from '@/types'
+import { AssetCatalogView } from '@/views/AssetCatalogView'
 import { GuardrailSandboxView } from '@/views/GuardrailSandboxView'
 import { LineageGraphView } from '@/views/LineageGraphView'
 
-type TabId = 'lineage' | 'sandbox'
+type TabId = 'lineage' | 'catalog' | 'sandbox'
 
 export default function App() {
   const [tab, setTab] = useState<TabId>('lineage')
@@ -257,6 +258,19 @@ export default function App() {
             </button>
 
             <button
+              onClick={() => setTab('catalog')}
+              aria-current={tab === 'catalog' ? 'page' : undefined}
+              className={`w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium cursor-pointer transition-colors ${
+                tab === 'catalog'
+                  ? 'bg-primary/15 text-primary border border-primary/30'
+                  : 'text-muted-foreground hover:bg-accent hover:text-foreground border border-transparent'
+              }`}
+            >
+              <List className="h-4 w-4" />
+              Asset Catalog
+            </button>
+
+            <button
               onClick={() => setTab('sandbox')}
               className={`w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium cursor-pointer transition-colors ${
                 tab === 'sandbox'
@@ -318,11 +332,11 @@ export default function App() {
               DATA LINEAGE &amp; IMPACT ANALYSIS
             </div>
             <h1 className="text-xl font-bold tracking-tight mt-0.5">
-              {tab === 'lineage' ? 'Interactive Lineage Graph' : 'Impact & Guardrail Sandbox'}
+              {tab === 'lineage' ? 'Interactive Lineage Graph' : tab === 'catalog' ? 'Asset Catalog' : 'Impact & Guardrail Sandbox'}
             </h1>
           </div>
 
-          <div className="flex items-center gap-2">
+          {tab !== 'catalog' && <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={handleReset}>
               <RefreshCw className="h-3.5 w-3.5" /> Reset Seed
             </Button>
@@ -370,7 +384,7 @@ export default function App() {
             <Button size="sm" onClick={() => setParseOpen(true)}>
               <Plus className="h-4 w-4" /> Parse SQL
             </Button>
-          </div>
+          </div>}
         </div>
 
         {/* 3 Compact KPI Cards */}
@@ -444,6 +458,18 @@ export default function App() {
               onSimulateDeletion={handleSimulateNode}
               onClearSimulation={() => setGuardrailReport(null)}
             />
+          ) : tab === 'catalog' ? (
+            <AssetCatalogView
+              graph={graph?.active_role.role_id === role ? graph : null}
+              error={error}
+              onRefresh={loadData}
+              onOpenAsset={(id) => {
+                setGuardrailReport(null)
+                if (id !== selectedAssetId) setSelectedDetail(null)
+                setSelectedAssetId(id)
+                setTab('lineage')
+              }}
+            />
           ) : (
             <GuardrailSandboxView
               assets={assets}
@@ -467,7 +493,7 @@ export default function App() {
       </main>
 
       <AddFeatureSidebar
-        open={editSidebarOpen}
+        open={editSidebarOpen && tab !== 'catalog'}
         existingNodeIds={assets.map((a) => a.id)}
         onClose={() => setEditSidebarOpen(false)}
         onAddAsset={handleAddAsset}
