@@ -472,6 +472,7 @@ export default function App() {
             />
           ) : (
             <GuardrailSandboxView
+              graph={graph?.active_role.role_id === role ? graph : null}
               assets={assets}
               logs={logs}
               actorRole={role}

@@ -1,14 +1,16 @@
 import { useState } from 'react'
 import { AlertOctagon, AlertTriangle, ArrowRight, Flame, Play, ShieldCheck } from 'lucide-react'
 import { api } from '@/api'
+import { ImpactReportDetails } from '@/components/ImpactReportDetails'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Textarea } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import type { DataAsset, GuardrailLog, GuardrailReport } from '@/types'
+import type { DataAsset, GraphResponse, GuardrailLog, GuardrailReport } from '@/types'
 
 interface GuardrailSandboxViewProps {
+  graph: GraphResponse | null
   assets: DataAsset[]
   logs: GuardrailLog[]
   actorRole: string
@@ -25,6 +27,7 @@ const SQL_TESTS = [
 ]
 
 export function GuardrailSandboxView({
+  graph,
   assets,
   logs,
   actorRole,
@@ -105,6 +108,7 @@ export function GuardrailSandboxView({
             <Button variant="outline" size="xs" onClick={() => onHighlightInGraph(report)}>
               Highlight Blast Radius on Graph <ArrowRight className="h-3.5 w-3.5" />
             </Button>
+            <ImpactReportDetails report={report} graph={graph} />
           </Card>
         )}
       </div>

@@ -1,9 +1,11 @@
 import { AlertOctagon, AlertTriangle, Code2, EyeOff, Flame, Lock, ShieldCheck, X } from 'lucide-react'
+import { ImpactReportDetails } from '@/components/ImpactReportDetails'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import type { AssetDetailResponse, GuardrailReport } from '@/types'
+import type { AssetDetailResponse, GraphResponse, GuardrailReport } from '@/types'
 
 interface InspectorDrawerProps {
+  graph: GraphResponse | null
   detail: AssetDetailResponse | null
   loading: boolean
   guardrailReport: GuardrailReport | null
@@ -14,6 +16,7 @@ interface InspectorDrawerProps {
 }
 
 export function InspectorDrawer({
+  graph,
   detail,
   loading,
   guardrailReport,
@@ -109,6 +112,7 @@ export function InspectorDrawer({
                   <div className="text-[10px] text-muted-foreground">Broken Edges</div>
                 </div>
               </div>
+              <ImpactReportDetails report={activeReport} graph={graph} />
             </div>
           )}
 
