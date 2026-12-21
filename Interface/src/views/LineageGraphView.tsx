@@ -198,6 +198,7 @@ function LineageCanvasInner({
 
         {(selectedAssetId || detailLoading) && (
           <InspectorDrawer
+            graph={graph}
             detail={selectedDetail}
             loading={detailLoading}
             guardrailReport={guardrailReport}
