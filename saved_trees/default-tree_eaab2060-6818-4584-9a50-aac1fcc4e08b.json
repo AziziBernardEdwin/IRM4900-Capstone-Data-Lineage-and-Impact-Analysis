@@ -1,0 +1,455 @@
+{
+  "version_id": "eaab2060-6818-4584-9a50-aac1fcc4e08b",
+  "tree_id": "default-tree",
+  "label": "Manual Save",
+  "created_at": "2026-12-08T21:30:26.658318+00:00",
+  "nodes": [
+    {
+      "id": "reporting.exec_kpis",
+      "type": "lineageNode",
+      "position": {
+        "x": 1110,
+        "y": 60
+      },
+      "data": {
+        "id": "reporting.exec_kpis",
+        "name": "reporting.exec_kpis",
+        "asset_type": "dashboard",
+        "layer": "consumption",
+        "schema_name": "bi.reporting",
+        "description": "Executive KPI dashboard displaying active customers and daily net revenue.",
+        "owner": "Executive BI",
+        "sensitivity": "confidential",
+        "columns": [
+          {
+            "name": "active_customers",
+            "type": "bigint",
+            "is_pii": false,
+            "sample": "4120",
+            "masked": false
+          },
+          {
+            "name": "daily_net_revenue",
+            "type": "numeric",
+            "is_pii": false,
+            "sample": "84210.00",
+            "masked": false
+          }
+        ],
+        "transformation_sql": "CREATE TABLE reporting.exec_kpis AS SELECT COUNT(u.user_id) AS active_customers, SUM(r.net_revenue_usd) AS daily_net_revenue FROM analytics.user_summary u, analytics.fct_revenue r;",
+        "updated_at": "2026-12-07T04:26:57+00:00",
+        "masking_applied": false,
+        "upstream_count": 8,
+        "downstream_count": 0
+      }
+    },
+    {
+      "id": "Test",
+      "type": "lineageNode",
+      "position": {
+        "x": 60,
+        "y": 200
+      },
+      "data": {
+        "id": "Test",
+        "name": "Test",
+        "asset_type": "database",
+        "layer": "source",
+        "schema_name": "public",
+        "description": "Manually added asset.",
+        "owner": "Manual",
+        "sensitivity": "internal",
+        "columns": [],
+        "transformation_sql": "",
+        "updated_at": "2026-12-08T21:21:08+00:00",
+        "masking_applied": false,
+        "upstream_count": 1,
+        "downstream_count": 1
+      }
+    },
+    {
+      "id": "raw.orders",
+      "type": "lineageNode",
+      "position": {
+        "x": 60,
+        "y": 340
+      },
+      "data": {
+        "id": "raw.orders",
+        "name": "raw.orders",
+        "asset_type": "database",
+        "layer": "source",
+        "schema_name": "production.raw",
+        "description": "Transactional order records from checkout service.",
+        "owner": "Commerce Team",
+        "sensitivity": "internal",
+        "columns": [
+          {
+            "name": "order_id",
+            "type": "varchar",
+            "is_pii": false,
+            "sample": "ORD-9001",
+            "masked": false
+          },
+          {
+            "name": "user_id",
+            "type": "uuid",
+            "is_pii": false,
+            "sample": "usr_1042",
+            "masked": false
+          },
+          {
+            "name": "amount_usd",
+            "type": "numeric",
+            "is_pii": false,
+            "sample": "1250.00",
+            "masked": false
+          },
+          {
+            "name": "order_date",
+            "type": "date",
+            "is_pii": false,
+            "sample": "2026-11-20",
+            "masked": false
+          }
+        ],
+        "transformation_sql": "",
+        "updated_at": "2026-12-07T04:26:57+00:00",
+        "masking_applied": false,
+        "upstream_count": 0,
+        "downstream_count": 5
+      }
+    },
+    {
+      "id": "raw.payments",
+      "type": "lineageNode",
+      "position": {
+        "x": 60,
+        "y": 480
+      },
+      "data": {
+        "id": "raw.payments",
+        "name": "raw.payments",
+        "asset_type": "database",
+        "layer": "source",
+        "schema_name": "production.raw",
+        "description": "Settlement feed containing payment gateway fees.",
+        "owner": "Payments Team",
+        "sensitivity": "confidential",
+        "columns": [
+          {
+            "name": "payment_id",
+            "type": "varchar",
+            "is_pii": false,
+            "sample": "PAY-4421",
+            "masked": false
+          },
+          {
+            "name": "order_id",
+            "type": "varchar",
+            "is_pii": false,
+            "sample": "ORD-9001",
+            "masked": false
+          },
+          {
+            "name": "fee_usd",
+            "type": "numeric",
+            "is_pii": false,
+            "sample": "24.50",
+            "masked": false
+          }
+        ],
+        "transformation_sql": "",
+        "updated_at": "2026-12-07T04:26:57+00:00",
+        "masking_applied": false,
+        "upstream_count": 0,
+        "downstream_count": 2
+      }
+    },
+    {
+      "id": "raw.users",
+      "type": "lineageNode",
+      "position": {
+        "x": 60,
+        "y": 620
+      },
+      "data": {
+        "id": "raw.users",
+        "name": "raw.users",
+        "asset_type": "database",
+        "layer": "source",
+        "schema_name": "production.raw",
+        "description": "Primary customer identity table synced from production CRM.",
+        "owner": "Core Platform",
+        "sensitivity": "pii",
+        "columns": [
+          {
+            "name": "user_id",
+            "type": "uuid",
+            "is_pii": false,
+            "sample": "usr_1042",
+            "masked": false
+          },
+          {
+            "name": "email",
+            "type": "varchar",
+            "is_pii": true,
+            "sample": "e***@masked.pii",
+            "masked": true
+          },
+          {
+            "name": "phone",
+            "type": "varchar",
+            "is_pii": true,
+            "sample": "[REDACTED PII]",
+            "masked": true
+          },
+          {
+            "name": "status",
+            "type": "varchar",
+            "is_pii": false,
+            "sample": "active",
+            "masked": false
+          }
+        ],
+        "transformation_sql": "",
+        "updated_at": "2026-12-07T04:26:57+00:00",
+        "masking_applied": true,
+        "upstream_count": 0,
+        "downstream_count": 3
+      }
+    },
+    {
+      "id": "stg.clean_orders",
+      "type": "lineageNode",
+      "position": {
+        "x": 410,
+        "y": 60
+      },
+      "data": {
+        "id": "stg.clean_orders",
+        "name": "stg.clean_orders",
+        "asset_type": "pipeline",
+        "layer": "transformation",
+        "schema_name": "transform.stg",
+        "description": "Validated completed orders ready for warehouse joins.",
+        "owner": "Data Engineering",
+        "sensitivity": "internal",
+        "columns": [
+          {
+            "name": "order_id",
+            "type": "varchar",
+            "is_pii": false,
+            "sample": "ORD-9001",
+            "masked": false
+          },
+          {
+            "name": "user_id",
+            "type": "uuid",
+            "is_pii": false,
+            "sample": "usr_1042",
+            "masked": false
+          },
+          {
+            "name": "amount_usd",
+            "type": "numeric",
+            "is_pii": false,
+            "sample": "1250.00",
+            "masked": false
+          }
+        ],
+        "transformation_sql": "CREATE TABLE stg.clean_orders AS SELECT order_id, user_id, amount_usd, order_date FROM raw.orders;",
+        "updated_at": "2026-12-07T04:26:57+00:00",
+        "masking_applied": false,
+        "upstream_count": 1,
+        "downstream_count": 3
+      }
+    },
+    {
+      "id": "stg.clean_users",
+      "type": "lineageNode",
+      "position": {
+        "x": 410,
+        "y": 200
+      },
+      "data": {
+        "id": "stg.clean_users",
+        "name": "stg.clean_users",
+        "asset_type": "pipeline",
+        "layer": "transformation",
+        "schema_name": "transform.stg",
+        "description": "Filtered active customer records excluding test accounts.",
+        "owner": "Data Engineering",
+        "sensitivity": "pii",
+        "columns": [
+          {
+            "name": "user_id",
+            "type": "uuid",
+            "is_pii": false,
+            "sample": "usr_1042",
+            "masked": false
+          },
+          {
+            "name": "email",
+            "type": "varchar",
+            "is_pii": true,
+            "sample": "e***@masked.pii",
+            "masked": true
+          }
+        ],
+        "transformation_sql": "CREATE TABLE stg.clean_users AS SELECT user_id, email FROM raw.users WHERE status = 'active';",
+        "updated_at": "2026-12-07T04:26:57+00:00",
+        "masking_applied": true,
+        "upstream_count": 1,
+        "downstream_count": 2
+      }
+    },
+    {
+      "id": "analytics.fct_revenue",
+      "type": "lineageNode",
+      "position": {
+        "x": 760,
+        "y": 60
+      },
+      "data": {
+        "id": "analytics.fct_revenue",
+        "name": "analytics.fct_revenue",
+        "asset_type": "warehouse",
+        "layer": "warehouse",
+        "schema_name": "warehouse.analytics",
+        "description": "Daily net revenue fact table combining orders and settlement fees.",
+        "owner": "Finance Analytics",
+        "sensitivity": "confidential",
+        "columns": [
+          {
+            "name": "order_date",
+            "type": "date",
+            "is_pii": false,
+            "sample": "2026-11-20",
+            "masked": false
+          },
+          {
+            "name": "net_revenue_usd",
+            "type": "numeric",
+            "is_pii": false,
+            "sample": "1225.50",
+            "masked": false
+          }
+        ],
+        "transformation_sql": "CREATE TABLE analytics.fct_revenue AS SELECT o.order_date, (o.amount_usd - p.fee_usd) AS net_revenue_usd FROM stg.clean_orders o JOIN raw.payments p ON o.order_id = p.order_id;",
+        "updated_at": "2026-12-07T04:26:57+00:00",
+        "masking_applied": false,
+        "upstream_count": 3,
+        "downstream_count": 1
+      }
+    },
+    {
+      "id": "analytics.user_summary",
+      "type": "lineageNode",
+      "position": {
+        "x": 760,
+        "y": 200
+      },
+      "data": {
+        "id": "analytics.user_summary",
+        "name": "analytics.user_summary",
+        "asset_type": "warehouse",
+        "layer": "warehouse",
+        "schema_name": "warehouse.analytics",
+        "description": "Customer 360 summary aggregating order totals per active user.",
+        "owner": "Analytics Eng",
+        "sensitivity": "pii",
+        "columns": [
+          {
+            "name": "user_id",
+            "type": "uuid",
+            "is_pii": false,
+            "sample": "usr_1042",
+            "masked": false
+          },
+          {
+            "name": "email",
+            "type": "varchar",
+            "is_pii": true,
+            "sample": "e***@masked.pii",
+            "masked": true
+          },
+          {
+            "name": "total_orders",
+            "type": "bigint",
+            "is_pii": false,
+            "sample": "14",
+            "masked": false
+          }
+        ],
+        "transformation_sql": "CREATE TABLE analytics.user_summary AS SELECT u.user_id, u.email, COUNT(o.order_id) AS total_orders FROM stg.clean_users u JOIN stg.clean_orders o ON u.user_id = o.user_id GROUP BY 1, 2;",
+        "updated_at": "2026-12-07T04:26:57+00:00",
+        "masking_applied": true,
+        "upstream_count": 4,
+        "downstream_count": 1
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "Test->reporting.exec_kpis",
+      "source": "Test",
+      "target": "reporting.exec_kpis",
+      "label": "DERIVES_FROM"
+    },
+    {
+      "id": "analytics.fct_revenue->reporting.exec_kpis",
+      "source": "analytics.fct_revenue",
+      "target": "reporting.exec_kpis",
+      "label": "FEEDS_DASHBOARD"
+    },
+    {
+      "id": "analytics.user_summary->reporting.exec_kpis",
+      "source": "analytics.user_summary",
+      "target": "reporting.exec_kpis",
+      "label": "FEEDS_DASHBOARD"
+    },
+    {
+      "id": "raw.orders->Test",
+      "source": "raw.orders",
+      "target": "Test",
+      "label": "DERIVES_FROM"
+    },
+    {
+      "id": "raw.orders->stg.clean_orders",
+      "source": "raw.orders",
+      "target": "stg.clean_orders",
+      "label": "DERIVES_FROM"
+    },
+    {
+      "id": "raw.payments->analytics.fct_revenue",
+      "source": "raw.payments",
+      "target": "analytics.fct_revenue",
+      "label": "DERIVES_FROM"
+    },
+    {
+      "id": "raw.users->stg.clean_users",
+      "source": "raw.users",
+      "target": "stg.clean_users",
+      "label": "DERIVES_FROM"
+    },
+    {
+      "id": "stg.clean_orders->analytics.fct_revenue",
+      "source": "stg.clean_orders",
+      "target": "analytics.fct_revenue",
+      "label": "DERIVES_FROM"
+    },
+    {
+      "id": "stg.clean_orders->analytics.user_summary",
+      "source": "stg.clean_orders",
+      "target": "analytics.user_summary",
+      "label": "DERIVES_FROM"
+    },
+    {
+      "id": "stg.clean_users->analytics.user_summary",
+      "source": "stg.clean_users",
+      "target": "analytics.user_summary",
+      "label": "DERIVES_FROM"
+    }
+  ]
+}
